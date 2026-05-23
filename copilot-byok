@@ -1,0 +1,123 @@
+#!/bin/bash
+
+# BYOK Wrapper for Copilot CLI
+# This script allows selecting a provider and model from a JSON config file
+# and sets the necessary environment variables before launching the 'copilot' command.
+
+CONFIG_FILE_NAME="copilot-byok.json"
+
+# Search for config file in $HOME/.config/ and current directory
+if [[ -f "./$CONFIG_FILE_NAME" ]]; then
+    CONFIG_FILE="./$CONFIG_FILE_NAME"
+elif [[ -f "$HOME/.config/$CONFIG_FILE_NAME" ]]; then
+    CONFIG_FILE="$HOME/.config/$CONFIG_FILE_NAME"
+else
+    echo "Error: Configuration file '$CONFIG_FILE_NAME' not found in $HOME/.config/ or current directory."
+    exit 1
+fi
+
+if ! command -v jq &> /dev/null; then
+    echo "Error: 'jq' is not installed. Please install it to use this wrapper."
+    exit 1
+fi
+
+# Find a suitable menu tool (whiptail or dialog)
+MENU_TOOL=""
+if command -v whiptail &> /dev/null; then
+    MENU_TOOL="whiptail"
+elif command -v dialog &> /dev/null; then
+    MENU_TOOL="dialog"
+else
+    echo "Error: 'whiptail' or 'dialog' is not installed. Please install one to use this wrapper."
+    exit 1
+fi
+
+# Interactive menu function using whiptail/dialog
+# Usage: select_menu "Title" item1 item2 ...
+# Result is stored in SELECTED_ITEM
+select_menu() {
+    local title="$1"
+    shift
+    local items=("$@")
+    local num_items="${#items[@]}"
+
+    # If only one item, skip the menu and select it automatically
+    if [[ $num_items -eq 1 ]]; then
+        SELECTED_ITEM="${items[0]}"
+        return 0
+    fi
+
+    # menu-height: match number of items (min 1, max 10)
+    local list_height=$((num_items < 1 ? 1 : (num_items > 10 ? 10 : num_items)))
+    # window height = list_height + 9
+    local window_height=$((list_height + 9))
+
+    # Build tag+description pairs for whiptail/dialog
+    local menu_args=()
+    local i=1
+    for item in "${items[@]}"; do
+        menu_args+=("${i}." "$item")
+        ((i++))
+    done
+
+    local selected_index=$($MENU_TOOL --title "$title" \
+        --menu "Select an option:" \
+        "$window_height" 70 "$list_height" \
+        "${menu_args[@]}" 3>&1 1>&2 2>&3) || exit 1
+
+    if [[ -z "$selected_index" ]]; then
+        exit 1
+    fi
+
+    # Convert index back to item (1-based), strip trailing dot from tag
+    local idx="${selected_index%.}"
+    SELECTED_ITEM="${items[$((idx - 1))]}"
+}
+
+# 1. Select Provider
+mapfile -t providers < <(jq -r '.providers | keys[]' "$CONFIG_FILE")
+select_menu "Select a provider" "${providers[@]}"
+provider_name="$SELECTED_ITEM"
+
+# 2. Select Model for the chosen provider
+mapfile -t models < <(jq -r ".providers[\"$provider_name\"].models | keys[]" "$CONFIG_FILE")
+select_menu "Select a model for $provider_name" "${models[@]}"
+model_name="$SELECTED_ITEM"
+
+# 3. Set Environment Variables
+# Provider-level env vars
+while read -r line; do
+    # Map simplified keys to COPILOT_PROVIDER_XXXX environment variables
+    key=$(echo "$line" | cut -d= -f1)
+    value=$(echo "$line" | cut -d= -f2-)
+    
+    # Convert key to uppercase and prepend COPILOT_PROVIDER_
+    if [[ "$key" == "offline" ]]; then
+        env_var="COPILOT_OFFLINE"
+    else
+        env_var="COPILOT_PROVIDER_${key^^}"
+    fi
+    export "$env_var=$value"
+done < <(jq -r ".providers[\"$provider_name\"] | to_entries | .[] | select(.key != \"models\") | \"\(.key)=\(.value)\"" "$CONFIG_FILE")
+
+# Model-level env vars
+while read -r line; do
+    # Map simplified keys to COPILOT_XXXX environment variables
+    key=$(echo "$line" | cut -d= -f1)
+    value=$(echo "$line" | cut -d= -f2-)
+    
+    # Convert key to uppercase and prepend COPILOT_MODEL_ or COPILOT_
+    # Special case for 'model' key -> COPILOT_MODEL
+    if [[ "$key" == "model" ]]; then
+        env_var="COPILOT_MODEL"
+    else
+        env_var="COPILOT_MODEL_${key^^}"
+    fi
+    export "$env_var=$value"
+done < <(jq -r ".providers[\"$provider_name\"].models[\"$model_name\"] | to_entries | .[] | \"\(.key)=\(.value)\"" "$CONFIG_FILE")
+
+echo "Configured: Provider=$provider_name, Model=$model_name"
+echo "Launching copilot..."
+
+# 4. Execute copilot
+exec copilot "$@"

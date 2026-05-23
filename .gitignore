@@ -1,0 +1,24 @@
+# OS
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# Editor
+.vscode/
+.idea/
+*.sublime-*
+
+# Shell history
+.bash_history
+.zsh_history
+
+# Logs
+*.log
+
+# Config files with secrets
+copilot-byok.json
+
+# Others
+copilot

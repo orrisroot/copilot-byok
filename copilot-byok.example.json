@@ -1,0 +1,72 @@
+{
+  "providers": {
+    "OpenAI": {
+      "type": "openai",
+      "base_url": "https://api.openai.com/v1",
+      "api_key": "sk-...",
+      "max_prompt_tokens": 128000,
+      "max_output_tokens": 4096,
+      "models": {
+        "gpt-4o": {
+          "model": "gpt-4o"
+        },
+        "gpt-4-turbo": {
+          "model": "gpt-4-turbo"
+        }
+      }
+    },
+    "Azure OpenAI": {
+      "type": "azure",
+      "base_url": "https://api.azure.com/openai",
+      "api_key": "...",
+      "models": {
+        "gpt-4": {
+          "model": "gpt-4"
+        },
+        "gpt-35-turbo": {
+          "model": "gpt-35-turbo"
+        }
+      }
+    },
+    "Anthropic": {
+      "type": "anthropic",
+      "base_url": "https://api.anthropic.com/v1",
+      "api_key": "sk-ant-...",
+      "models": {
+        "claude-3-5-sonnet": {
+          "model": "claude-3-5-sonnet-20240620"
+        },
+        "claude-3-opus": {
+          "model": "claude-3-opus-20240229"
+        }
+      }
+    },
+    "Ollama": {
+      "type": "openai",
+      "base_url": "http://localhost:11434/v1",
+      "offline": "true",
+      "max_prompt_tokens": 8192,
+      "models": {
+        "llama3": {
+          "model": "llama3"
+        },
+        "mistral": {
+          "model": "mistral"
+        }
+      }
+    },
+    "Unsloth Studio": {
+      "type": "openai",
+      "base_url": "http://localhost:8888/v1",
+      "offline": "true",
+      "api_key": "sk-unsloth-...",
+      "max_prompt_tokens": 262144,
+      "max_output_tokens": 32768,
+      "models": {
+        "current-loaded-model": {
+          "model": "unsloth/current-loaded-model"
+        }
+      }
+    }
+  }
+}
