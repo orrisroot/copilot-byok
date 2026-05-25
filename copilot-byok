@@ -87,11 +87,9 @@ model_name="$SELECTED_ITEM"
 # 3. Set Environment Variables
 # Provider-level env vars
 while read -r line; do
-    # Map simplified keys to COPILOT_PROVIDER_XXXX environment variables
     key=$(echo "$line" | cut -d= -f1)
     value=$(echo "$line" | cut -d= -f2-)
     
-    # Convert key to uppercase and prepend COPILOT_PROVIDER_
     if [[ "$key" == "offline" ]]; then
         env_var="COPILOT_OFFLINE"
     else
@@ -100,16 +98,17 @@ while read -r line; do
     export "$env_var=$value"
 done < <(jq -r ".providers[\"$provider_name\"] | to_entries | .[] | select(.key != \"models\") | \"\(.key)=\(.value)\"" "$CONFIG_FILE")
 
-# Model-level env vars
+# Model-level env vars (overwrites provider-level for max_prompt_tokens / max_output_tokens)
 while read -r line; do
-    # Map simplified keys to COPILOT_XXXX environment variables
     key=$(echo "$line" | cut -d= -f1)
     value=$(echo "$line" | cut -d= -f2-)
     
-    # Convert key to uppercase and prepend COPILOT_MODEL_ or COPILOT_
-    # Special case for 'model' key -> COPILOT_MODEL
     if [[ "$key" == "model" ]]; then
         env_var="COPILOT_MODEL"
+    elif [[ "$key" == "max_prompt_tokens" ]]; then
+        env_var="COPILOT_PROVIDER_MAX_PROMPT_TOKENS"
+    elif [[ "$key" == "max_output_tokens" ]]; then
+        env_var="COPILOT_PROVIDER_MAX_OUTPUT_TOKENS"
     else
         env_var="COPILOT_MODEL_${key^^}"
     fi

@@ -41,15 +41,26 @@ cp copilot-byok.example.json copilot-byok.json
 
 See `copilot-byok.example.json` for reference. Each provider supports the following settings:
 
+### Provider settings
+
 | Key | Description | Environment Variable |
 |---|---|---|
 | `type` | Provider type | `COPILOT_PROVIDER_TYPE` |
 | `base_url` | API endpoint | `COPILOT_PROVIDER_BASE_URL` |
 | `api_key` | API key | `COPILOT_PROVIDER_API_KEY` |
 | `offline` | Offline mode | `COPILOT_OFFLINE` |
-| `max_prompt_tokens` | Maximum prompt tokens | `COPILOT_PROVIDER_MAX_PROMPT_TOKENS` |
-| `max_output_tokens` | Maximum output tokens | `COPILOT_PROVIDER_MAX_OUTPUT_TOKENS` |
+| `max_prompt_tokens` | Default max prompt tokens | `COPILOT_PROVIDER_MAX_PROMPT_TOKENS` |
+| `max_output_tokens` | Default max output tokens | `COPILOT_PROVIDER_MAX_OUTPUT_TOKENS` |
+
+### Model settings
+
+| Key | Description | Environment Variable |
+|---|---|---|
 | `model` | Model name | `COPILOT_MODEL` |
+| `max_prompt_tokens` | Override max prompt tokens | `COPILOT_PROVIDER_MAX_PROMPT_TOKENS` |
+| `max_output_tokens` | Override max output tokens | `COPILOT_PROVIDER_MAX_OUTPUT_TOKENS` |
+
+> Model-level `max_prompt_tokens` / `max_output_tokens` override the provider-level defaults.
 
 ## Supported Providers
 
